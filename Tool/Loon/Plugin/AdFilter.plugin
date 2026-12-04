@@ -1,5 +1,5 @@
 #!name = 广告过滤器
-#!desc = YouTube App 已知播放器广告槽及推荐广告卡片过滤。需脚本、复写、MitM 和证书信任；与同类 YouTube 响应脚本择一启用，尚需手机验证。
+#!desc = YouTube App 已知播放器广告槽、推荐广告卡片及 pagead 展示/交互请求过滤。需脚本、复写、MitM 和证书信任；与同类 YouTube 响应脚本择一启用。
 #!author = Gjf-fff
 #!icon = https://raw.githubusercontent.com/Gjf-fff/RejectAD/main/Tool/Loon/Icon/AdFilter.png
 #!homepage = https://github.com/Gjf-fff/RejectAD/blob/main/Tool/Loon/README_AdFilter.md
