@@ -54,4 +54,10 @@
 
 Loon 官方文档：[二进制脚本 API](https://nsloon.app/docs/Script/script_api/)、[脚本旧版配置](https://nsloon.app/docs/Script/)、[协议规则](https://nsloon.app/docs/Rule/protocol_rule/)。
 
+## HAR 298：补充 YouTube pagead 交互请求规则（2026-12-04）
 
+本次 HAR 共 60 条请求。确认出现 1 条独立的 `GET www.youtube.com/pagead/adview`（HTTP 200）；该展示通知路径已由插件原有规则 `pagead/adview` 精确拦截。本次在 1 份 `youtubei/v1/browse` Protobuf 响应中还发现 `www.youtube.com/pagead/interaction/` URL，事件标签为 `youtube_click_duration_end`。因此新增对 `/pagead/interaction/` 的精确路径拦截，作为广告交互遥测过滤；不扩展为封锁整个 `/pagead/` 路径。
+
+本次两份 player 响应的顶层均未出现脚本针对的广告槽字段 7/68；没有证据表明这份 HAR 中的播放器贴片广告已由响应脚本识别并移除。browse 响应中的 Protobuf 字段为二进制数据，本次未据此新增未经确认的卡片字段规则。没有将 `googlevideo.com/videoplayback`、字幕、登录、账户、搜索或普通统计接口加入拦截。
+
+结论：HAR 298 新增的明确规则只有 `www.youtube.com/pagead/interaction/`；原有 `pagead/adview` 规则已覆盖抓包中的独立展示通知。交互请求拦截主要减少广告交互遥测，不应误认为可以单独消除贴片广告。若实际仍看到广告，需要在广告出现时重新抓取对应的 player/browse 响应，再定位具体广告槽或卡片结构。原始 HAR、签名 URL、账号令牌及完整响应不上传仓库。
