@@ -61,3 +61,12 @@ Loon 官方文档：[二进制脚本 API](https://nsloon.app/docs/Script/script_
 本次两份 player 响应的顶层均未出现脚本针对的广告槽字段 7/68；没有证据表明这份 HAR 中的播放器贴片广告已由响应脚本识别并移除。browse 响应中的 Protobuf 字段为二进制数据，本次未据此新增未经确认的卡片字段规则。没有将 `googlevideo.com/videoplayback`、字幕、登录、账户、搜索或普通统计接口加入拦截。
 
 结论：HAR 298 新增的明确规则只有 `www.youtube.com/pagead/interaction/`；原有 `pagead/adview` 规则已覆盖抓包中的独立展示通知。交互请求拦截主要减少广告交互遥测，不应误认为可以单独消除贴片广告。若实际仍看到广告，需要在广告出现时重新抓取对应的 player/browse 响应，再定位具体广告槽或卡片结构。原始 HAR、签名 URL、账号令牌及完整响应不上传仓库。
+
+
+## HAR 299：针对 iOS promotedVideo 广告播放器请求（2026-12-04 / 1.0.2）
+
+本次 HAR 共 33 条请求。唯一的 `youtubei/v1/player` 请求体为二进制 Protobuf；对请求体 Base64 解码后，确认同一请求中同时出现 `promotedVideo` 和 `output=xml_vast2`。对应响应中还出现广告专用追踪参数 `is_ad=1`、`adformat=15_8`、`ptracking` 的 `pltype=adnohost`，以及广告创意标题“`Hermès | Winter spins a tale`”、品牌和描述。这些字段共同证明该 player 请求用于下发实际广告视频，而不只是普通展示遥测。
+
+新增 `Tool/Loon/JS/youtube_ad_request_block.js`：在请求阶段检查 `youtubei/v1/player` 的二进制请求体，只有同时命中 `promotedVideo` 与 `output=xml_vast2` 两个 HAR 实证标记才调用 `$done()` 中止请求；普通 player 请求、browse/next、视频 CDN、字幕、登录及账户请求均不在此拦截条件内。插件增加对应 `http-request` 规则，使用 `requires-body=true,binary-body-mode=true`。
+
+这是针对本次抓包签名的窄范围实验规则，不代表已在真实设备验证所有广告均消失。若 YouTube 后续更换广告请求结构，规则可能需要更新；如果客户端中止请求后出现播放器错误或无法继续播放，请先关闭该请求脚本并回传新的 HAR。原始 HAR、广告签名 URL、账号令牌和完整响应不上传仓库。
