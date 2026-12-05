@@ -1,0 +1,22 @@
+{
+  "capture_entries": 31,
+  "capture_client": "Loon / iOS YouTube 21.47.6",
+  "new_rule_pattern": "^https?://www\\.google\\.com/ads/on-device/(?:clicks|conversions)(?:\\?|$)",
+  "new_rule_hits": 2,
+  "new_rule_hit_paths": [
+    "/ads/on-device/clicks",
+    "/ads/on-device/conversions"
+  ],
+  "new_rule_false_positives_on_normal_requests": 0,
+  "existing_pagead_adview_hits": 1,
+  "existing_pagead_interaction_hits": 0,
+  "existing_simgad_hits": 0,
+  "att_get_requests_observed": 3,
+  "att_get_blocked": false,
+  "init_stream_worker_404": 3,
+  "mitm_added": [
+    "www.google.com"
+  ],
+  "device_test": false,
+  "checks": "passed"
+}
