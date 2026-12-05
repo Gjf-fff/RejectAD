@@ -10,6 +10,7 @@
 - `player` 只移除已知的顶层 `adPlacements`（7）和 `adSlots`（68）。播放状态、视频流、字幕及未知字段保留。
 - 首页和下一页推荐只在已知列表容器中，根据明确的广告元数据字段路径或 `inline_injection_entrypoint_layout.eml` 渲染类型移除广告卡片。保留普通视频、Shorts、未知渲染器及根字段 777 模板。
 - 精确处理抓包中的 `tpc.googlesyndication.com/simgad/` 广告图和 `www.youtube.com/pagead/adview` 展示通知。展示通知拦截不等于移除广告视频。
+- 精确拒绝 HAR 302 确认的 `www.google.com/ads/on-device/clicks|conversions` 端上广告点击/转化上报；为此 MitM 增加 `www.google.com`，不封锁该主机的其他路径。
 - 仅拒绝核心 API 主机的 QUIC，促使支持回退的连接改用 TCP。没有封锁 Google 视频 CDN、登录、账户、搜索建议或全部统计接口。
 
 脚本在 Loon 本机处理，没有联网、账号转发、Cookie 读取或持久化存储。出现不支持的数据类型、解析异常、结构越界或超过 8 MiB 的响应时使用原始响应。过滤只重建发生变化的父消息长度；其余字段保留原字节，不重新编码未知字段。
@@ -70,3 +71,16 @@ Loon 官方文档：[二进制脚本 API](https://nsloon.app/docs/Script/script_
 新增 `Tool/Loon/JS/youtube_ad_request_block.js`：在请求阶段检查 `youtubei/v1/player` 的二进制请求体，只有同时命中 `promotedVideo` 与 `output=xml_vast2` 两个 HAR 实证标记才调用 `$done()` 中止请求；普通 player 请求、browse/next、视频 CDN、字幕、登录及账户请求均不在此拦截条件内。插件增加对应 `http-request` 规则，使用 `requires-body=true,binary-body-mode=true`。
 
 这是针对本次抓包签名的窄范围实验规则，不代表已在真实设备验证所有广告均消失。若 YouTube 后续更换广告请求结构，规则可能需要更新；如果客户端中止请求后出现播放器错误或无法继续播放，请先关闭该请求脚本并回传新的 HAR。原始 HAR、广告签名 URL、账号令牌和完整响应不上传仓库。
+
+
+## HAR 302：Google 端上广告点击/转化上报（2026-12-05）
+
+本次 HAR 共 31 条请求（Loon 导出，iOS YouTube 21.47.6）。确认 2 条 `www.google.com/ads/on-device/` 请求：`clicks?api_version=3&oda_eid=0.0.0`（HTTP 200，响应约 53 KB）与 `conversions?api_version=3&oda_eid=0.0.0`（HTTP 200，响应约 5 KB），User-Agent 为 `YouTube/21.47.6 CFNetwork`，属于 Google Mobile Ads SDK 的端上广告点击与转化上报。新增精确路径复写 `^https?:\/\/www\.google\.com\/ads\/on-device\/(?:clicks|conversions)(?:\?|$)` 拒绝这两条请求，并在 MitM 中增加 `www.google.com`；不封锁该主机的其他路径。
+
+同一份 HAR 中还观察到 3 条 `youtubei.googleapis.com/youtubei/v1/att/get`（响应约 21 KB 的客户端配置 Protobuf）。该接口返回登录状态、客户端版本与实验参数等配置，直接拒绝可能影响客户端状态，本次不加入拦截，仅记录为后续观察对象。
+
+3 条 `init-stream.maasea.workers.dev` 请求仍全部返回 404，与 HAR 238、HAR 244 的记录一致，说明抓包环境存在其他播放处理链；本次未将其作为广告根因，也未在插件中引用该 Worker。
+
+1 份 browse 响应中虽出现 “Ads” 字样，但未能定位到明确的新广告卡片字段路径，按既有原则不新增未经验证的卡片规则。`log_event` 与普通统计接口维持不拦截。
+
+离线验证：新规则在 31 条请求中精确命中上述 2 条，对 browse、guide、log_event、att/get、oauth、通知、缩略图等正常请求零误命中；既有 `pagead/adview` 规则回归命中 1 条，`pagead/interaction` 与 `simgad` 命中 0 条。结果见 [AdFilter_verification_302.json](AdFilter_verification_302.json)。尚未在真实 iPhone 验证广告消失效果；原始 HAR、令牌与完整响应不上传仓库。
