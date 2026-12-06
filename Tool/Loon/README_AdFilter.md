@@ -84,3 +84,17 @@ Loon 官方文档：[二进制脚本 API](https://nsloon.app/docs/Script/script_
 1 份 browse 响应中虽出现 “Ads” 字样，但未能定位到明确的新广告卡片字段路径，按既有原则不新增未经验证的卡片规则。`log_event` 与普通统计接口维持不拦截。
 
 离线验证：新规则在 31 条请求中精确命中上述 2 条，对 browse、guide、log_event、att/get、oauth、通知、缩略图等正常请求零误命中；既有 `pagead/adview` 规则回归命中 1 条，`pagead/interaction` 与 `simgad` 命中 0 条。结果见 [AdFilter_verification_302.json](AdFilter_verification_302.json)。尚未在真实 iPhone 验证广告消失效果；原始 HAR、令牌与完整响应不上传仓库。
+
+
+## HAR 303：确认仍有两段广告播放，但本次未捕获可安全拦截的广告下发请求（2026-12-06）
+
+本次 HAR 共 104 条请求。第 84 条 `s.youtube.com/api/stats/qoe` 的表单数据解码后包含 `ad_playback`：
+`0.552:R9rf38Q2P-XgVpNA:15_2_1:1` 和 `114.859:UTKCsSvy3P5cwV0c:15_2_1:2`。第 86、87 条 QoE 请求分别带有 `adformat=15_2_1`，广告视频 docid 分别为 `iLlPzUAB6s0`、`X1sSIT38DW4`。这确认播放会话中存在广告播放记录；QoE/统计请求本身只是播放遥测，不是广告媒体下发接口，拦截它不会阻止广告播放。
+
+本次捕获到 5 条 `youtubei/v1/player` 请求（视频 ID：`l8qbvYZ-4z8`、`Y9ZSPKcW5CY`、`SAo0pFJeuzA`、`7CeIn-tKMDE`、`GyIoVCKjLTQ`）。它们的 Protobuf 请求体均包含 `output=xml_vast2`，但均未出现 `promotedVideo`；因此 `output=xml_vast2` 单独不能作为广告判据，而此前 1.0.2 请求脚本要求两个标记同时出现，在本次这些请求中不会命中。不能将判据放宽为只匹配 `output=xml_vast2`，否则会误拦正常视频的 Player 请求。
+
+5 条 Player 响应的顶层 Protobuf 均未出现旧脚本处理的字段 7 或 68；其中只有 `GyIoVCKjLTQ` 响应额外包含字段 10，但解析其内容看到的是多语言字幕轨道 URL，不是广告字段。HAR 中还包含普通 `googlevideo.com/videoplayback` UMP 媒体流；没有从这些媒体流或对应请求中找到可将广告会话标识可靠映射到具体媒体请求的证据。
+
+因此本次**不新增按 `adformat`、`ad_playback` 或 `output=xml_vast2` 拦截的规则**：前两者是事后统计，后者在正常 Player 请求中也存在。盲目封锁 `googlevideo.com`、全部 Player 请求或 QoE 接口会影响正常播放，却不能证明能阻止广告。当前 1.0.2 规则保留为 HAR 299 的窄签名尝试；本次 HAR 不支持扩展它的匹配条件。
+
+下一轮请在广告实际出现的时刻抓包，并确保 Loon 没有排除 `googlevideo.com`、`youtubei.googleapis.com` 的请求/响应记录；需要保留广告开始前后的完整请求，尤其是与广告播放时间相邻的 Player、媒体初始化及 `videoplayback` 请求。只需分享新的 HAR，不要单独导出 Cookie、Authorization 或账号令牌。原始 HAR、签名媒体 URL、账号令牌和完整响应不上传仓库。
