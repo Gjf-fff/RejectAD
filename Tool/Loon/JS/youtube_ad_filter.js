@@ -1,5 +1,5 @@
 /* 广告过滤器 / Loon YouTube Protobuf response filter
- * Version 1.0.1 (2026-10-23). No network, credentials or persistent storage.
+ * Version 1.0.2 (2026-12-12). No network, credentials or persistent storage.
  * Wire schemas cross-checked against app2smile/rules (MIT) and
  * Maasea/sgmodule (Apache-2.0); independently implemented wire preservation.
  * Only known ad fields/cards are removed. Unknown fields stay byte-identical.
@@ -112,6 +112,18 @@
         return value.length === prefix.length || [45,58,124].indexOf(value[prefix.length]) >= 0;
       });
     }
+    // HAR 311: the watch-page ad slot rides in next top-level field 14 (aclk click URL,
+    // creative id, ad thumbnails). Removed only when the Google ad click marker is present,
+    // so unknown field-14 payloads stay byte-identical.
+    var adClickMarker = "https://www.google.com/aclk";
+    function containsMarker(data, text) {
+      outer: for (var i = 0; i + text.length <= data.length; i++) {
+        for (var j = 0; j < text.length; j++) if (data[i + j] !== text.charCodeAt(j)) continue outer;
+        return true;
+      }
+      return false;
+    }
+    function isAdSlot(data) { return containsMarker(data, adClickMarker); }
     var schema = {
       browse: {9:"content",10:"content"}, next: {7:"nextContent",8:"content"},
       nextContent: {51779735:"nextResult"}, nextResult: {1:"content"},
@@ -125,6 +137,9 @@
       var fields = parse(data), changed = false, parts = [];
       fields.forEach(function (field) {
         if (type === "player" && field.wire === 2 && (field.number === 7 || field.number === 68)) {
+          removed++; changed = true; return;
+        }
+        if (type === "next" && field.number === 14 && field.wire === 2 && isAdSlot(field.data)) {
           removed++; changed = true; return;
         }
         if ((type === "items" || type === "reels") && field.number === 1 && field.wire === 2) {
@@ -143,10 +158,9 @@
     }
     var filtered = transform(bytes, match[1].toLowerCase(), 0);
     if (filtered !== bytes) result = { body: filtered };
-    console.log("[广告过滤器 1.0.1] " + match[1] + " 移除 " + removed + " 个已知广告槽/卡片");
+    console.log("[广告过滤器 1.0.2] " + match[1] + " 移除 " + removed + " 个已知广告槽/卡片");
   } catch (error) {
-    console.log("[广告过滤器 1.0.1] 无法安全解析，保留原响应");
+    console.log("[广告过滤器 1.0.2] 无法安全解析，保留原响应");
   }
   $done(result);
 })();
-
