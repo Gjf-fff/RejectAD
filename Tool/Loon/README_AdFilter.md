@@ -137,3 +137,15 @@ Loon 官方文档：[二进制脚本 API](https://nsloon.app/docs/Script/script_
 离线回归（v1.0.3）：HAR 311 与 HAR 312 共 4 份真实 `next` 响应各移除 1 个广告槽，其余顶层字段逐字节保留；两份 browse 响应与 att/get 不受影响；构造的 player 7/68 用例正常移除；两种广告点击 URL 变体均可移除，无标记的 field 14 保持原样。结果见 [AdFilter_verification_312.json](AdFilter_verification_312.json)。
 
 本次未新增 URL 规则：`ptracking` 在抓包中返回 204（该接口原始即空响应），无法从状态码区分是否命中，规则保留。`s.youtube.com` 广告遥测维持不拦截。尚未在真实 iPhone 验证广告消失效果；原始 HAR、令牌与完整响应不上传仓库。
+
+
+## HAR 314：v1.0.3 真实流量验证通过，但出现客户端缓存广告（2026-12-12）
+
+本次 HAR 共 57 条请求（iOS YouTube，22:48:05–22:48:12），抓包时插件已更新至 v1.0.3。**两项关键验证通过：**
+
+1. **广告槽移除生效**：两份 `youtubei/v1/next` 响应的顶层字段为 `[1,13,15,26,37,42,777]`，与 HAR 312 的 `[1,13,14,15,26,37,42,777]` 对比，field 14 已被脚本移除；残留的 field 15/37/42 追踪模板仍引用被移除广告 `OFkPjlC0cm4`（`len=36`），说明广告槽确实存在于响应中并被 v1.0.3 摘除。用 v1.0.3 回放这两份已过滤响应，移除 0 个、原样返回（幂等）。
+2. **ptracking 规则生效**：`www.youtube.com/ptracking` 返回 200 空体（该接口原始返回 204），证明 HAR 311 的 `reject-200` 已命中。`pagead/adview`、`api/stats/ads`、`ads/on-device/conversions` 同样返回 0 字节，既有复写规则持续生效。
+
+**但本次仍播放了一条广告**：`s.youtube.com/api/stats/playback` 上报 `docid=VTgBPXznXeQ`、`len=52`、`adformat=15_2_1`，且两条 `videoplayback` 的 `cpn=4Lvw13ZSudWZKvXz` 与该播放统计一致，确认这条 52 秒广告视频实际播放。该广告 ID 在本次抓包的**所有请求 URL、请求头、请求体与响应体中均不存在**——它来自抓包窗口之外的客户端缓存（此前会话缓存的 player 响应），没有经过网络，任何 Loon 规则都无法过滤。
+
+结论与建议：v1.0.3 的网络侧过滤已按设计工作；缓存命中的广告属于已知局限。若要验证完整效果，请先清除 YouTube 客户端缓存（iOS 卸载重装或等待缓存过期），确保打开视频时产生新的 `player` 请求经过 Loon——player 分支会移除顶层 `adPlacements`(7)/`adSlots`(68)。本次不新增规则、不修改脚本；原始 HAR、令牌与完整响应不上传仓库。
