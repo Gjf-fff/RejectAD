@@ -98,3 +98,18 @@ Loon 官方文档：[二进制脚本 API](https://nsloon.app/docs/Script/script_
 因此本次**不新增按 `adformat`、`ad_playback` 或 `output=xml_vast2` 拦截的规则**：前两者是事后统计，后者在正常 Player 请求中也存在。盲目封锁 `googlevideo.com`、全部 Player 请求或 QoE 接口会影响正常播放，却不能证明能阻止广告。当前 1.0.2 规则保留为 HAR 299 的窄签名尝试；本次 HAR 不支持扩展它的匹配条件。
 
 下一轮请在广告实际出现的时刻抓包，并确保 Loon 没有排除 `googlevideo.com`、`youtubei.googleapis.com` 的请求/响应记录；需要保留广告开始前后的完整请求，尤其是与广告播放时间相邻的 Player、媒体初始化及 `videoplayback` 请求。只需分享新的 HAR，不要单独导出 Cookie、Authorization 或账号令牌。原始 HAR、签名媒体 URL、账号令牌和完整响应不上传仓库。
+
+
+## HAR 310：补充 iOS 广告展示与追踪接口（2026-12-12）
+
+本次 HAR 共 122 条请求。确认出现以下广告专用请求：
+- `www.google.com.sg/pagead/1p-user-list/` 与跳转后的 `www.google.com/pagead/1p-user-list/`，参数包含 `el=adunit`、`ptype=f_adview` 或 `ptype=f_view`，属于广告受众/展示关联上报。
+- `www.youtube.com/measurement/follow_on/` 与 `googleads.g.doubleclick.net/measurement/follow_on/`，参数包含 `label=followon_view`，属于后续展示/再营销测量。
+- `ad.doubleclick.net/ddm/trackimp/`，属于广告 impression 追踪。
+- `www.youtube.com/api/stats/ads`，参数包含广告位、广告格式与广告事件信息。
+
+新增以上四组精确 URL 路径规则，覆盖抓包中出现的 `.com` / `.com.sg` Google 页面列表主机及两个 follow_on 主机；不封锁整个 Google、DoubleClick 或 YouTube 域名。原有 `pagead/adview`、`pagead/interaction` 规则继续保留。
+
+**边界说明：** 本次 HAR 同时包含 `s.youtube.com/api/stats/qoe` 中的 `adformat=15_2_1`、`s.youtube.com/api/stats/atr` 中的 `is_ad=1`，这些是共享播放统计接口，属于广告播放的旁证/遥测，并不是广告媒体下发请求；本次不拦截这些共享接口。HAR 还包含 `googlevideo.com/videoplayback` 的 UMP 媒体流，但无法仅凭当前请求确定哪条媒体流对应广告，因此不按 Googlevideo 主机或 UMP 类型封锁，以免误伤正常视频。上述新增规则主要清理广告展示与追踪请求，**不能据此承诺贴片广告视频已被移除**。实际播放效果仍需在 iPhone 上更新插件后验证。
+
+本次未发现 `init-stream.maasea.workers.dev` 请求；不把此前抓包中的 Worker 请求归因到本次 HAR，也不在插件中添加该 Worker。原始 HAR、签名播放 URL、账号令牌和完整响应不上传仓库。
