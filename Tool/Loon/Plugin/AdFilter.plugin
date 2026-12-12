@@ -17,6 +17,11 @@ AND,((DOMAIN,youtubei.googleapis.com),(PROTOCOL,QUIC)),REJECT
 ^https?:\/\/www\.youtube\.com\/pagead\/interaction(?:\/|\?|$) reject-200
 # HAR 302：Google Mobile Ads SDK 端上广告点击/转化上报；仅精确匹配这两个已确认路径。
 ^https?:\/\/www\.google\.com\/ads\/on-device\/(?:clicks|conversions)(?:\?|$) reject-200
+# HAR 310：精确过滤广告受众、展示归因及广告 impression 追踪，不拦截视频媒体流。
+^https?:\/\/www\.google\.com(?:\.sg)?\/pagead\/1p-user-list(?:\/|\?|$) reject-200
+^https?:\/\/(?:www\.youtube\.com|googleads\.g\.doubleclick\.net)\/measurement\/follow_on(?:\/|\?|$) reject-200
+^https?:\/\/ad\.doubleclick\.net\/ddm\/trackimp(?:\/|\?|$) reject-200
+^https?:\/\/www\.youtube\.com\/api\/stats\/ads(?:\?|$) reject-200
 
 [Script]
 # HAR 299：仅中止 Protobuf 请求体同时包含 promotedVideo 与 output=xml_vast2 的广告播放器请求。
