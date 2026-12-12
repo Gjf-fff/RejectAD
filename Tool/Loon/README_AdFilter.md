@@ -126,3 +126,14 @@ Loon 官方文档：[二进制脚本 API](https://nsloon.app/docs/Script/script_
 同一份 HAR 中还观察到 6 条带 `adcontext`/`adformat=15_2_1`/`is_ad=1` 的 `s.youtube.com/api/stats/qoe|watchtime|playback` 广告播放遥测。拦截需为 `s.youtube.com` 开启 MitM，本次按既有原则不封锁普通统计接口，仅记录为后续观察对象。4 条 `att/get` 维持观察不拦截。
 
 既有规则回归：`pagead/interaction` 命中 1 条、`pagead/adview` 命中 3 条、`ads/on-device/conversions` 命中 1 条（HAR 302 规则在真实流量中生效）、`simgad` 0 条。离线验证：ptracking 规则在 49 条请求中精确命中 1 条，33 条正常请求零误命中。结果见 [AdFilter_verification_311.json](AdFilter_verification_311.json)。尚未在真实 iPhone 验证广告消失效果；原始 HAR、令牌与完整响应不上传仓库。
+
+
+## HAR 312：v1.0.2 标记覆盖不全，脚本更新至 1.0.3（2026-12-12）
+
+本次 HAR 共 100 条请求（iOS YouTube，22:16–22:17）。抓包中广告请求的响应体均为 0 字节（`pagead/interaction`、`pagead/adview`、`api/stats/ads`、`measurement/follow_on`、`pagead/1p-user-list`、`ads/on-device/conversions`），说明 HAR 298/302/310 的复写规则已在真实流量中生效。但两份 `next` 响应的顶层 field 14 广告槽仍然存在，其中 [16] 再次出现与 HAR 311 相同的广告视频 `RMczAukLWbk`，说明抓包时 Loon 侧的响应脚本尚未移除该广告槽（可能仍是 1.0.1 脚本，或未刷新订阅）。
+
+用 v1.0.2 离线回放定位到覆盖缺口：[16] 的广告点击 URL 为 `https://www.google.com/aclk?...`，可被 1.0.2 标记命中并移除；[15] 的广告点击 URL 为 `https://www.googleadservices.com/pagead/aclk?...`，1.0.2 只匹配 `https://www.google.com/aclk` 前缀，该广告槽被漏过。脚本更新至 `1.0.3`：标记改为 `aclk?sa=`，同时覆盖 `www.google.com/aclk` 与 `googleadservices.com/pagead/aclk` 等变体；仍仅在 `next` 顶层 field 14 含该标记时移除，无标记保持原字节。
+
+离线回归（v1.0.3）：HAR 311 与 HAR 312 共 4 份真实 `next` 响应各移除 1 个广告槽，其余顶层字段逐字节保留；两份 browse 响应与 att/get 不受影响；构造的 player 7/68 用例正常移除；两种广告点击 URL 变体均可移除，无标记的 field 14 保持原样。结果见 [AdFilter_verification_312.json](AdFilter_verification_312.json)。
+
+本次未新增 URL 规则：`ptracking` 在抓包中返回 204（该接口原始即空响应），无法从状态码区分是否命中，规则保留。`s.youtube.com` 广告遥测维持不拦截。尚未在真实 iPhone 验证广告消失效果；原始 HAR、令牌与完整响应不上传仓库。
