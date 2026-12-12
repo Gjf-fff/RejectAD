@@ -1,0 +1,34 @@
+{
+  "capture_entries": 100,
+  "capture_client": "Loon / iOS YouTube (2026-12-12 22:16-22:17)",
+  "rewrite_rules_observed_active": [
+    "pagead/interaction",
+    "pagead/adview",
+    "api/stats/ads",
+    "measurement/follow_on",
+    "pagead/1p-user-list",
+    "ads/on-device/conversions"
+  ],
+  "ad_requests_empty_body": 16,
+  "next_responses_with_ad_slot": 2,
+  "ad_video_repeated_from_har_311": "RMczAukLWbk",
+  "root_cause": {
+    "field_14_present_in_both_next": true,
+    "click_url_variant_1": "https://www.google.com/aclk",
+    "click_url_variant_2": "https://www.googleadservices.com/pagead/aclk",
+    "v1_0_2_marker_gap": "only matched https://www.google.com/aclk prefix"
+  },
+  "script_update": {
+    "version": "1.0.3",
+    "change": "broaden ad click marker to aclk?sa= covering both observed variants",
+    "real_next_responses_tested": 4,
+    "ad_slots_removed": 4,
+    "other_top_level_fields_byte_identical": true,
+    "player_7_68_regression": "passed",
+    "field14_without_marker_preserved": true,
+    "browse_and_att_get_untouched": true
+  },
+  "new_url_rules": 0,
+  "device_test": false,
+  "checks": "passed"
+}
