@@ -1,0 +1,54 @@
+{
+  "capture_entries": 49,
+  "capture_client": "Loon / iOS YouTube 21.49.5 (iPhone18,2, iOS 27.0.1)",
+  "ad_played": {
+    "video_id": "RMczAukLWbk",
+    "system": "YT:AdSense-Viral",
+    "length_ms": 71000,
+    "format": "15_2_1",
+    "ad_id": "746590486769"
+  },
+  "new_rule_hits": {
+    "ptracking_pltype_ad": 1
+  },
+  "new_rule_false_positives_on_normal_requests": 0,
+  "normal_requests_checked": 33,
+  "existing_rule_regression": {
+    "pagead_interaction": 1,
+    "pagead_adview": 3,
+    "on_device_conversions": 1,
+    "stats_ads_har_310": 1,
+    "doubleclick_trackimp_har_310": 1,
+    "simgad": 0
+  },
+  "mitm_hosts_added": [
+    "www.google.com.sg",
+    "ad.doubleclick.net",
+    "googleads.g.doubleclick.net"
+  ],
+  "s_youtube_ad_telemetry_observed": 6,
+  "s_youtube_ad_telemetry_blocked": false,
+  "att_get_requests_observed": 4,
+  "ad_slot_in_next_response": {
+    "top_field": 14,
+    "slot_field": 62960614,
+    "contains": [
+      "aclk click URL",
+      "creative id 6739554056",
+      "ad video thumbnails"
+    ],
+    "covered_by_1_0_1": false
+  },
+  "script_update": {
+    "version": "1.0.2",
+    "change": "remove next top-level field 14 when aclk marker present",
+    "real_next_responses_tested": 2,
+    "ad_slots_removed": 2,
+    "other_top_level_fields_byte_identical": true,
+    "player_7_68_regression": "passed",
+    "field14_without_marker_preserved": true,
+    "browse_and_att_get_untouched": true
+  },
+  "device_test": false,
+  "checks": "passed"
+}
