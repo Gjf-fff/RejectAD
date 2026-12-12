@@ -113,3 +113,16 @@ Loon 官方文档：[二进制脚本 API](https://nsloon.app/docs/Script/script_
 **边界说明：** 本次 HAR 同时包含 `s.youtube.com/api/stats/qoe` 中的 `adformat=15_2_1`、`s.youtube.com/api/stats/atr` 中的 `is_ad=1`，这些是共享播放统计接口，属于广告播放的旁证/遥测，并不是广告媒体下发请求；本次不拦截这些共享接口。HAR 还包含 `googlevideo.com/videoplayback` 的 UMP 媒体流，但无法仅凭当前请求确定哪条媒体流对应广告，因此不按 Googlevideo 主机或 UMP 类型封锁，以免误伤正常视频。上述新增规则主要清理广告展示与追踪请求，**不能据此承诺贴片广告视频已被移除**。实际播放效果仍需在 iPhone 上更新插件后验证。
 
 本次未发现 `init-stream.maasea.workers.dev` 请求；不把此前抓包中的 Worker 请求归因到本次 HAR，也不在插件中添加该 Worker。原始 HAR、签名播放 URL、账号令牌和完整响应不上传仓库。
+
+
+## HAR 311：watch 页 71 秒贴片广告、adhost 播放追踪与广告槽定位（2026-12-12）
+
+本次 HAR 共 49 条请求（Loon 导出，iOS YouTube 21.49.5，iPhone18,2 / iOS 27.0.1）。确认一次 detailpage 的 71 秒 AdSense-Viral 贴片广告（视频 ID `RMczAukLWbk`，`format=15_2_1`，`ad_id=746590486769`）实际播放：`api/stats/ads` 上报 `ad_sys=YT:AdSense-Viral`、`ad_len=71000`，watchtime 上报 `is_ad=1`、`len=71`，播放约 4 秒后退出。
+
+新增规则：精确拦截带 `pltype=ad` 的 `www.youtube.com/ptracking` 广告播放追踪，普通播放追踪不受影响。HAR 310 已覆盖的 `api/stats/ads` 与 `ad.doubleclick.net/ddm/trackimp` 在本次抓包中再次出现，不重复添加；同时为既有规则补齐缺失的 MitM 主机 `www.google.com.sg`、`ad.doubleclick.net` 与 `googleads.g.doubleclick.net`，否则这些复写规则无法解密生效。
+
+**广告槽位置与脚本修复（重要）**：广告视频 ID 与创意信息位于 `youtubei/v1/next` 响应顶层 field 14 → `62960614`：field 2/3 为 Google `aclk` 广告点击 URL 与创意 ID `6739554056`，field 9 为广告视频缩略图。该路径不在已列出的 player `adPlacements`(7)/`adSlots`(68) 或 browse/next 卡片路径 `461080918`/`491441836` 之内，因此 1.0.1 未移除该广告槽，本次 71 秒广告完整播放。脚本更新至 `1.0.2`：在 `next` 响应中移除顶层 field 14，且仅当其含 `https://www.google.com/aclk` 广告点击标记时生效，无标记的 field 14 保持原字节。离线回放确认：两份真实 next 响应各移除 1 个广告槽、其余顶层字段逐字节保留；构造的 player 7/68 用例仍正常移除；browse 与 att/get 响应不受影响。另有 14 组含 `docid=RMczAukLWbk&len=71&adformat=15_2_1` 的播放追踪 URL 模板，位于 field 15/37/42，属于广告遥测模板，本次不处理。
+
+同一份 HAR 中还观察到 6 条带 `adcontext`/`adformat=15_2_1`/`is_ad=1` 的 `s.youtube.com/api/stats/qoe|watchtime|playback` 广告播放遥测。拦截需为 `s.youtube.com` 开启 MitM，本次按既有原则不封锁普通统计接口，仅记录为后续观察对象。4 条 `att/get` 维持观察不拦截。
+
+既有规则回归：`pagead/interaction` 命中 1 条、`pagead/adview` 命中 3 条、`ads/on-device/conversions` 命中 1 条（HAR 302 规则在真实流量中生效）、`simgad` 0 条。离线验证：ptracking 规则在 49 条请求中精确命中 1 条，33 条正常请求零误命中。结果见 [AdFilter_verification_311.json](AdFilter_verification_311.json)。尚未在真实 iPhone 验证广告消失效果；原始 HAR、令牌与完整响应不上传仓库。
