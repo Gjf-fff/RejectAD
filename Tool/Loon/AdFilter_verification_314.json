@@ -1,0 +1,30 @@
+{
+  "capture_entries": 57,
+  "capture_client": "Loon / iOS YouTube (2026-12-12 22:48:05-22:48:12)",
+  "plugin_version_during_capture": "1.0.3",
+  "v1_0_3_verified_in_wild": {
+    "next_field_14_removed": true,
+    "next_top_fields": [1, 13, 15, 26, 37, 42, 777],
+    "removed_ad_tracking_template_reference": "OFkPjlC0cm4 (len=36)",
+    "idempotent_replay": true,
+    "ptracking_reject_200_observed": true,
+    "other_rejects_200_empty_body": [
+      "pagead/adview x2",
+      "api/stats/ads",
+      "ads/on-device/conversions"
+    ]
+  },
+  "ad_played": {
+    "video_id": "VTgBPXznXeQ",
+    "length_s": 52,
+    "format": "15_2_1",
+    "evidence": "playback stats docid + videoplayback cpn match",
+    "present_in_any_request_or_response": false,
+    "source": "client-side cache outside capture window"
+  },
+  "new_rules": 0,
+  "script_changes": 0,
+  "limitation": "cached player responses bypass network filtering; clear app cache to force fresh player request",
+  "device_test": "partial",
+  "checks": "passed"
+}
