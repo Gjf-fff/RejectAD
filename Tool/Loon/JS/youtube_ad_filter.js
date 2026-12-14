@@ -1,5 +1,5 @@
 /* 广告过滤器 / Loon YouTube Protobuf response filter
- * Version 1.0.4 (2026-12-14). No network, credentials or persistent storage.
+ * Version 1.0.5 (2026-12-14). No network, credentials or persistent storage.
  * Wire schemas cross-checked against app2smile/rules (MIT) and
  * Maasea/sgmodule (Apache-2.0); independently implemented wire preservation.
  * Only known ad fields/cards are removed. Unknown fields stay byte-identical.
@@ -10,7 +10,7 @@
   try {
     var request = typeof $request === "undefined" ? null : $request;
     var response = typeof $response === "undefined" ? null : $response;
-    var match = request && /^https:\/\/youtubei\.googleapis\.com\/youtubei\/v1\/(browse|next|player)(?:\?|$)/i.exec(request.url || "");
+    var match = request && /^https:\/\/youtubei\.googleapis\.com\/youtubei\/v1\/(browse|next|player|get_watch)(?:\?|$)/i.exec(request.url || "");
     if (!match || request.method !== "POST" || !response || Number(response.status) !== 200) return $done(result);
     var bytes = response.body;
     if (!(bytes instanceof Uint8Array) || bytes.length === 0 || bytes.length > 8388608) return $done(result);
@@ -84,8 +84,11 @@
       [224590612,2,9], [394770629,8,4,2], [491441836,8,4,2],
       [232954548,19,3], [456430508,7,4,2]
     ];
-    // HAR 244: new sponsored badge locations, checked as exact UTF-8 labels.
-    var sponsoredPaths = [[461080918,55,7,8,1], [491441836,19,8,8,1], [478840678,27,7,8,1]];
+    // HAR 244/320/321: new sponsored badge locations, checked as exact UTF-8 labels.
+    var sponsoredPaths = [
+      [461080918,55,7,8,1], [491441836,19,8,8,1], [478840678,27,7,8,1],
+      [454362329,32,8,8,1]
+    ];
     var sponsoredLabels = [[232,181,158,229,138,169,229,149,134,229,185,191,229,145,138],[232,180,138,229,138,169,229,149,134,229,187,163,229,145,138],[229,185,191,229,145,138],[229,187,163,229,145,138],[83,112,111,110,115,111,114,101,100],[65,100],[65,100,115]];
     function isSponsoredLabel(value) {
       return sponsoredLabels.some(function (label) {
@@ -127,6 +130,7 @@
     function isAdSlot(data) { return containsMarker(data, adClickMarker); }
     var schema = {
       browse: {9:"content",10:"content"}, next: {7:"nextContent",8:"content"},
+      get_watch: {1:"watchEntry"}, watchEntry: {2:"player",3:"next"},
       nextContent: {51779735:"nextResult"}, nextResult: {1:"content"},
       content: {58173949:"single",49399797:"sections"}, single: {1:"tab"},
       tab: {58174010:"tabRenderer"}, tabRenderer: {4:"content"},
@@ -159,9 +163,9 @@
     }
     var filtered = transform(bytes, match[1].toLowerCase(), 0);
     if (filtered !== bytes) result = { body: filtered };
-    console.log("[广告过滤器 1.0.4] " + match[1] + " 移除 " + removed + " 个已知广告槽/卡片");
+    console.log("[广告过滤器 1.0.5] " + match[1] + " 移除 " + removed + " 个已知广告槽/卡片");
   } catch (error) {
-    console.log("[广告过滤器 1.0.4] 无法安全解析，保留原响应");
+    console.log("[广告过滤器 1.0.5] 无法安全解析，保留原响应");
   }
   $done(result);
 })();

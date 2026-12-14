@@ -1,0 +1,60 @@
+{
+  "capture_entries": 143,
+  "capture_client": "Loon / iOS YouTube 21.50.4 (2026-12-14 14:38:48-14:39:13)",
+  "plugin_version_during_capture": "1.0.4",
+  "target_version": "1.0.5",
+  "existing_rules_verified_in_wild": {
+    "initplayback_oad_reject_200": 3,
+    "pagead_adview_reject_200": 2,
+    "ads_on_device_conversions_reject_200": 1,
+    "ordinary_initplayback_and_videoplayback_untouched": true
+  },
+  "missed_ads_in_v1_0_4": {
+    "count": 2,
+    "entries": [47, 109],
+    "endpoint": "youtubei/v1/browse",
+    "template": "video_display_full_buttoned_layout.eml-fe",
+    "extension": 454362329,
+    "new_sponsored_badge_path": [454362329, 32, 8, 8, 1],
+    "exact_utf8_label": "赞助商广告"
+  },
+  "v1_0_5_offline_replay": {
+    "entries_in_scope": 14,
+    "browse_entries": 11,
+    "get_watch_entries": 3,
+    "removed_cards_total": 2,
+    "removed_by_entry": {
+      "47": {
+        "orig_bytes": 535614,
+        "filtered_bytes": 214608,
+        "removed_bytes": 321006,
+        "independent_parser_byte_identical": true,
+        "idempotent": true
+      },
+      "109": {
+        "orig_bytes": 481918,
+        "filtered_bytes": 209659,
+        "removed_bytes": 272259,
+        "independent_parser_byte_identical": true,
+        "idempotent": true
+      }
+    },
+    "other_browse_unchanged": 9,
+    "get_watch_unchanged_in_har": 3,
+    "out_of_scope_untouched": 129
+  },
+  "synthetic_checks": {
+    "all_sponsored_paths_and_labels": "passed",
+    "false_positive_text_and_teaser_preserved": "passed",
+    "get_watch_embedded_player_and_next_ads": "passed",
+    "non_canonical_varint_preserved": "passed",
+    "error_and_boundary_fallback": "passed"
+  },
+  "new_rewrite_rules": 0,
+  "script_changes": [
+    "Add [454362329,32,8,8,1] to sponsoredPaths",
+    "Support get_watch wrapper schema (1 -> 2 player, 1 -> 3 next)"
+  ],
+  "device_test": "pending",
+  "checks": "passed"
+}

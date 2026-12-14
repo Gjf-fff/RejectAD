@@ -6,8 +6,9 @@
 
 ## 处理范围
 
-- 以二进制模式处理 `youtubei.googleapis.com/youtubei/v1/browse|next|player` 的成功 Protobuf 响应。
+- 以二进制模式处理 `youtubei.googleapis.com/youtubei/v1/browse|next|player|get_watch` 的成功 Protobuf 响应。
 - `player` 只移除已知的顶层 `adPlacements`（7）和 `adSlots`（68）。播放状态、视频流、字幕及未知字段保留。
+- `get_watch` 按实证封装结构展开顶层 `1 → 2`（内嵌 `player`）和 `1 → 3`（内嵌 `next`），复用同一套过滤逻辑，其余封装字段与未知字段保持原字节。
 - 首页和下一页推荐只在已知列表容器中，根据明确的广告元数据字段路径或 `inline_injection_entrypoint_layout.eml` 渲染类型移除广告卡片。保留普通视频、Shorts、未知渲染器及根字段 777 模板。
 - 精确处理抓包中的 `tpc.googlesyndication.com/simgad/` 广告图和 `www.youtube.com/pagead/adview` 展示通知。展示通知拦截不等于移除广告视频。
 - 精确拒绝 HAR 302 确认的 `www.google.com/ads/on-device/clicks|conversions` 端上广告点击/转化上报；为此 MitM 增加 `www.google.com`，不封锁该主机的其他路径。
@@ -172,3 +173,30 @@ Loon 官方文档：[二进制脚本 API](https://nsloon.app/docs/Script/script_
 没有直接叠加 Kelee 的远程 `YouTube_remove_ads_response.js`：它与本仓库的 browse/next/player 二进制响应脚本处理范围重叠，而且上游实现包含额外的请求/响应处理、持久化配置和 Worker 分支。双重改写同一 Protobuf 响应可能造成冲突。字幕翻译、Shorts/界面调整等功能也未移植，本次只合并可独立识别的广告初始化与 QUIC 回退规则。
 
 以上是规则层面的补充，尚未用新的 iPhone HAR 验证 `&oad` 规则在当前 YouTube 版本中的实际命中情况；不保证它能拦截所有贴片或服务器端广告。
+
+
+## HAR 321：补充新版 454362329 赞助商卡片路径并支持 `get_watch` 封装（2026-12-14 / 1.0.5）
+
+本次 HAR 共 143 条请求（Loon 导出，iOS YouTube 21.50.4，14:38:48–14:39:13），包含 11 份 `youtubei/v1/browse` 与 3 份 `youtubei/v1/get_watch` Protobuf 响应。
+
+**既有规则真实流量验证：**
+- `initplayback.+&oad` 命中 3 条（`[17]`、`[19]`、`[111]`），均返回 200 空体，首次在真实 iPhone 流量中验证生效；正常 `initplayback?...&owc=yes` 与 2 条 `videoplayback` 媒体流未受影响，视频正常播放且本次未记录贴片广告。
+- `pagead/adview` 命中 2 条（`[38]`、`[101]`）、`ads/on-device/conversions` 命中 1 条（`[127]`），均返回 200 空体，持续生效。
+
+**定位到 2 张漏网的首页赞助商视频广告卡片：**
+- 第 `[47]` 与第 `[109]` 份 `youtubei/v1/browse` 响应的首张卡片均为 `video_display_full_buttoned_layout.eml-fe`（扩展字段 `454362329`，随后分别触发了 `[38]` 和 `[101]` 的 `pagead/adview` 曝光请求）。
+- 新版 `454362329` 已将内容迁移至子字段 `32`，不存在旧路径 `454362329 → 8 → 4 → 2`，因此 v1.0.4 在这 11 份 `browse` 响应中均移除 0 个。
+- 新版赞助商徽标精确路径位于既有 `contentPrefix` 之后：`454362329 → 32 → 8 → 8 → 1`，值为完整 UTF-8 字符串“赞助商广告”（同节点下伴随“我的广告中心”、`googleadservices.com/pagead/aclk?sa=` 及 `pagead/interaction`）。
+
+**补充 `get_watch` 封装解析：**
+- 在拦截 Onesie `initplayback?...&oad` 后，客户端点播视频改走 `youtubei/v1/get_watch`，不再单独发 `player` 与 `next`。3 份真实 `get_watch` 响应确认其顶层为重复的 `field 1`：其中 `1 → 2` 内嵌 `player`、`1 → 3` 内嵌 `next`。本次 3 份 `get_watch` 均不含广告，但在 `schema` 中补充 `get_watch → 1 → 2 (player) / 3 (next)` 映射并同步扩展插件 `http-response` 匹配，使后续在 `get_watch` 中出现的贴片广告槽或推荐广告卡片可复用同一套规则安全过滤。
+
+**边界说明与未修改项：**
+- 第 `[126]` 份首页 `browse` 顶层 `field 50` 含 165 字节 `simgad` 预热元数据，不生成可见卡片且图片路径已被 Rewrite 覆盖，维持原字节不修改。
+- 普通视频卡片中的 `inline_injection_teaser_*` 与视频详情区的 Premium 下载按钮文案均为正常 UI，不做拦截；`app-analytics-services.com` 归因上报本次不新增泛封规则。
+
+**离线验证（v1.0.5）：**
+- 全量 143 条 HAR 回放：脚本精确命中 14 条（11 份 `browse` + 3 份 `get_watch`），在 `[47]`（移除 321,006 B）与 `[109]`（移除 272,259 B）中各移除 1 张赞助商广告卡片，过滤结果与独立 Python Protobuf 解析器输出逐字节完全一致，且二次执行幂等；其余 9 份 `browse`、3 份 `get_watch`（含 627 KB 完整响应及普通 `field 14` 菜单）与 129 条范围外请求零误改。
+- 构造用例通过：覆盖全部 4 条 `sponsoredPaths`、中英简繁徽标、正文含“广告”及普通徽标反例、`get_watch` 内嵌 `player`（7/68）与 `next`（广告卡及两种 `aclk` `field 14`）、非规范 Varint 保留及截断/边界回退。结果见 [AdFilter_verification_321.json](AdFilter_verification_321.json)。
+
+插件脚本参数与日志前缀更新至 `1.0.5`。尚未在真实 iPhone 上验证首页赞助商卡片消失效果，请在 Loon 更新插件后彻底退出并重新打开 YouTube 验证。原始 HAR、请求令牌、签名 URL、观看记录和完整响应不上传仓库。
