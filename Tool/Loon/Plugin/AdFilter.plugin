@@ -1,14 +1,20 @@
 #!name = 广告过滤器
-#!desc = YouTube App 广告槽/推荐广告卡片、iOS 广告播放器请求、Googlevideo 广告初始化过滤及 HAR 确认的广告展示与追踪接口过滤。需脚本、复写、MitM 和证书信任；与同类 YouTube 响应脚本择一启用。
+#!desc = YouTube App 广告槽/推荐广告卡片/广告初始化过滤，以及闲鱼 AMDC 调度回退与开屏广告净化。需脚本、复写、MitM 和证书信任；与同类响应脚本择一启用。
 #!author = Gjf-fff
 #!icon = https://raw.githubusercontent.com/Gjf-fff/RejectAD/main/Tool/Loon/Icon/AdFilter.png
 #!homepage = https://github.com/Gjf-fff/RejectAD/blob/main/Tool/Loon/README_AdFilter.md
-#!tag = 去广告,YouTube
+#!tag = 去广告,YouTube,闲鱼
 
 [Rule]
 # QUIC 回退保护：youtubei API 与 Googlevideo 初始化/媒体域名均回退 TCP，避免 HTTPS MitM 规则被 QUIC 绕过。
 AND,((DOMAIN,youtubei.googleapis.com),(PROTOCOL,QUIC)),REJECT
 AND,((DOMAIN-SUFFIX,googlevideo.com),(PROTOCOL,QUIC)),REJECT
+# HAR 322（闲鱼）：拒绝闲鱼明文 HTTP AMDC 调度与 goofish.com QUIC，避免走 IP 直连/ANet 通道绕过 MitM。
+AND,((URL-REGEX,^http://.+/amdc/mobileDispatch),(USER-AGENT,%E9%97%B2%E9%B1%BC*)),REJECT
+AND,((DOMAIN-SUFFIX,goofish.com),(PROTOCOL,QUIC)),REJECT
+# HAR 322（闲鱼 AMDC 域名列表确认）：仅拦截阿里妈妈纯视频广告 CDN，不封锁 img.alicdn.com/gw.alicdn.com 等商品图主机。
+DOMAIN,alimama.cloudvideocdn.taobao.com,REJECT
+DOMAIN,mamasearchad.cloudvideocdn.taobao.com,REJECT
 
 [Rewrite]
 # Kelee YouTube_remove_ads 补充：仅拦截 Googlevideo initplayback 请求中的 oad 广告初始化参数。
@@ -28,11 +34,21 @@ AND,((DOMAIN-SUFFIX,googlevideo.com),(PROTOCOL,QUIC)),REJECT
 ^https?:\/\/www\.youtube\.com\/api\/stats\/ads(?:\?|$) reject-200
 # HAR 311：adhost 播放追踪；ptracking 仅拦截 pltype=ad 的广告追踪，普通播放追踪不受影响。
 ^https?:\/\/www\.youtube\.com\/ptracking\?.*pltype=ad reject-200
+# HAR 322（闲鱼）：闲鱼绕过域名版 amdc.m.taobao.com，直接向 59.82.*.* 发起明文 HTTP AMDC（appkey=12431167）。
+# 仅精确匹配 appkey=12431167，不影响淘宝（21380790）等其他阿里 App；明文 HTTP 无需 MitM。
+^http:\/\/[^/?#]+\/amdc\/mobileDispatch\?(?:[^#]*&)?appkey=12431167(?:&|$) reject
+# HAR 322（闲鱼补充）：拦截闲鱼广告曝光与 TanX 东风开屏投放路径，不整域封锁 tanx.com 或 goofish.com。
+^https?:\/\/(?:g-)?acs\.m\.goofish\.com\/gw\/mtop\.idle\.ad\.expose(?:\/|\?|$) reject-200
+^https?:\/\/df\.tanx\.com\/spf3(?:\?|$) reject-200
 
 [Script]
 # HAR 299：仅中止 Protobuf 请求体同时包含 promotedVideo 与 output=xml_vast2 的广告播放器请求。
 http-request ^https:\/\/youtubei\.googleapis\.com\/youtubei\/v1\/player(?:\?|$) script-path=https://raw.githubusercontent.com/Gjf-fff/RejectAD/main/Tool/Loon/JS/youtube_ad_request_block.js?v=1.0.2,requires-body=true,binary-body-mode=true,timeout=5,tag=YouTube广告播放器请求过滤器,enable=true
 http-response ^https:\/\/youtubei\.googleapis\.com\/youtubei\/v1\/(browse|next|player|get_watch)(?:\?|$) script-path=https://raw.githubusercontent.com/Gjf-fff/RejectAD/main/Tool/Loon/JS/youtube_ad_filter.js?v=1.0.5,requires-body=true,binary-body-mode=true,timeout=15,tag=YouTube广告过滤器,enable=true
+# HAR 322（闲鱼）：响应层清空开屏广告池与启动恢复/欢迎广告弹层，保留 MTOP 包壳与 requestId。
+http-response ^https?:\/\/(?:g-)?acs\.m\.goofish\.com\/gw\/mtop\.taobao\.idlecommerce\.splash(?:\.async)?\.ads(?:\/|\?|$) script-path=https://raw.githubusercontent.com/Gjf-fff/RejectAD/main/Tool/Loon/JS/xianyu_ad_filter.js?v=1.0.0,requires-body=true,timeout=10,tag=闲鱼开屏广告过滤器,enable=true
+http-response ^https?:\/\/(?:g-)?acs\.m\.goofish\.com\/gw\/mtop\.idle\.idleadv\.scene\.restore(?:\/|\?|$) script-path=https://raw.githubusercontent.com/Gjf-fff/RejectAD/main/Tool/Loon/JS/xianyu_ad_filter.js?v=1.0.0,requires-body=true,timeout=10,tag=闲鱼启动场景恢复弹层过滤器,enable=true
+http-response ^https?:\/\/(?:g-)?acs\.m\.goofish\.com\/gw\/mtop\.taobao\.idle\.home\.welcome(?:\/|\?|$) script-path=https://raw.githubusercontent.com/Gjf-fff/RejectAD/main/Tool/Loon/JS/xianyu_ad_filter.js?v=1.0.0,requires-body=true,timeout=10,tag=闲鱼欢迎广告弹窗过滤器,enable=true
 
 [Mitm]
-hostname = *.googlevideo.com,youtubei.googleapis.com,tpc.googlesyndication.com,www.youtube.com,www.google.com,www.google.com.sg,ad.doubleclick.net,googleads.g.doubleclick.net
+hostname = *.googlevideo.com,youtubei.googleapis.com,tpc.googlesyndication.com,www.youtube.com,www.google.com,www.google.com.sg,ad.doubleclick.net,googleads.g.doubleclick.net,acs.m.goofish.com,g-acs.m.goofish.com,df.tanx.com

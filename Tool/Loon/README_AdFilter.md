@@ -1,18 +1,19 @@
-# 广告过滤器（Loon / YouTube App）
+# 广告过滤器（Loon / YouTube & 闲鱼）
 
 订阅：[AdFilter.plugin](https://raw.githubusercontent.com/Gjf-fff/RejectAD/main/Tool/Loon/Plugin/AdFilter.plugin)
 
-在 Loon 添加并启用插件，开启脚本、复写和 MitM，安装并信任 MitM 证书。协议/逻辑规则需要 Loon 3.1.7+。更新或安装后彻底退出 YouTube 再重新打开。名称为“广告过滤器”，独立于现有 JM 与知乎插件。
+在 Loon 添加并启用插件，开启脚本、复写和 MitM，安装并信任 MitM 证书。协议/逻辑规则需要 Loon 3.1.7+。更新或安装后彻底退出目标 App（YouTube / 闲鱼）再重新打开。名称为“广告过滤器”，独立于现有 JM 与知乎插件。
 
 ## 处理范围
 
-- 以二进制模式处理 `youtubei.googleapis.com/youtubei/v1/browse|next|player|get_watch` 的成功 Protobuf 响应。
+- **YouTube**：以二进制模式处理 `youtubei.googleapis.com/youtubei/v1/browse|next|player|get_watch` 的成功 Protobuf 响应。
 - `player` 只移除已知的顶层 `adPlacements`（7）和 `adSlots`（68）。播放状态、视频流、字幕及未知字段保留。
 - `get_watch` 按实证封装结构展开顶层 `1 → 2`（内嵌 `player`）和 `1 → 3`（内嵌 `next`），复用同一套过滤逻辑，其余封装字段与未知字段保持原字节。
 - 首页和下一页推荐只在已知列表容器中，根据明确的广告元数据字段路径或 `inline_injection_entrypoint_layout.eml` 渲染类型移除广告卡片。保留普通视频、Shorts、未知渲染器及根字段 777 模板。
 - 精确处理抓包中的 `tpc.googlesyndication.com/simgad/` 广告图和 `www.youtube.com/pagead/adview` 展示通知。展示通知拦截不等于移除广告视频。
 - 精确拒绝 HAR 302 确认的 `www.google.com/ads/on-device/clicks|conversions` 端上广告点击/转化上报；为此 MitM 增加 `www.google.com`，不封锁该主机的其他路径。
 - 仅拒绝核心 API 主机的 QUIC，促使支持回退的连接改用 TCP。没有封锁 Google 视频 CDN、登录、账户、搜索建议或全部统计接口。
+- **闲鱼（HAR 322 新增）**：阻断闲鱼明文 HTTP AMDC 调度（仅限定闲鱼 UA 与 `appkey=12431167`）及 `goofish.com` QUIC，拦截阿里妈妈纯视频广告 CDN 与 TanX `/spf3` 开屏投放路径，并在响应层清空 `splash(.async).ads` 开屏素材池、`idleadv.scene.restore` 启动恢复弹层和 `idle.home.welcome` 欢迎广告弹窗；保留首页商品流、搜索、消息、交易与正常商品图片 CDN。
 
 脚本在 Loon 本机处理，没有联网、账号转发、Cookie 读取或持久化存储。出现不支持的数据类型、解析异常、结构越界或超过 8 MiB 的响应时使用原始响应。过滤只重建发生变化的父消息长度；其余字段保留原字节，不重新编码未知字段。
 
@@ -45,7 +46,8 @@
 ## 文件和图标
 
 - `Tool/Loon/Plugin/AdFilter.plugin`：插件。
-- `Tool/Loon/JS/youtube_ad_filter.js`：本机二进制过滤脚本。
+- `Tool/Loon/JS/youtube_ad_filter.js`：YouTube 本机二进制过滤脚本。
+- `Tool/Loon/JS/xianyu_ad_filter.js`：闲鱼开屏与启动弹层响应过滤脚本。
 - `Tool/Loon/Icon/AdFilter.png`：512 × 512 插件图标，从本次生成的 1254 × 1254 原图制作应用尺寸版本。
 
 图标使用内置图片生成工具生成，并采用用户最终选择的版本。提示词：白底方形图标，橙红至深红渐变禁止圆圈；斜杠从左下至右上，在字母处断开，断口保留短平面并用小圆角顺滑衔接；居中黑色圆润粗体大写“AD”，笔画在前版基础上减细约 1/8，保持字母大小和位置，无其他文字或装饰。配色与字形风格参考 [Qure Advertising](https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/Advertising.png)，断开斜杠的构图按用户提供的参考和手绘调整。
@@ -200,3 +202,33 @@ Loon 官方文档：[二进制脚本 API](https://nsloon.app/docs/Script/script_
 - 构造用例通过：覆盖全部 4 条 `sponsoredPaths`、中英简繁徽标、正文含“广告”及普通徽标反例、`get_watch` 内嵌 `player`（7/68）与 `next`（广告卡及两种 `aclk` `field 14`）、非规范 Varint 保留及截断/边界回退。结果见 [AdFilter_verification_321.json](AdFilter_verification_321.json)。
 
 插件脚本参数与日志前缀更新至 `1.0.5`。尚未在真实 iPhone 上验证首页赞助商卡片消失效果，请在 Loon 更新插件后彻底退出并重新打开 YouTube 验证。原始 HAR、请求令牌、签名 URL、观看记录和完整响应不上传仓库。
+
+
+## HAR 322：合并闲鱼 AMDC 调度回退与开屏广告净化（2026-12-14 / xianyu 1.0.0）
+
+本次 HAR 共 660 条请求（Loon 导出，15:55:34–15:56:02，包含闲鱼 iOS `7.29.50` 启动及同期后台/切换产生的其他 App 请求）。
+
+**根因定位（为何闲鱼启动可见广告却抓不到 `goofish.com` 业务接口）：**
+- 抓包中域名版 `amdc.m.taobao.com/amdc/mobileDispatch`（`[107]`）与 `amdc.alipay.com/query`（`[647]`）均已被拦截为 404，但闲鱼（UA `%E9%97%B2%E9%B1%BC/60796085`，`appkey=12431167`）绕过域名，直接向明文 HTTP 硬编码 IP 发起 5 次 `/amdc/mobileDispatch`（`[604]`、`[606]`、`[607]`、`[631]`、`[651]`，`59.82.113.219` / `59.82.34.148:80` / `59.82.34.255:80`），全部返回 HTTP 200（`zstd-d`）。
+- 上述 5 次调度请求的域名清单覆盖了闲鱼网关 `g-acs.m.goofish.com` / `acs.m.goofish.com` 以及阿里妈妈广告域 `df.tanx.com`、`alimama.cloudvideocdn.taobao.com`、`mamasearchad.cloudvideocdn.taobao.com`；客户端获得 IP 直连与 ANet 通道策略后完全绕过 Loon 的域名 MitM，导致整份 HAR 中未捕获任何 `goofish.com` HTTPS 业务或开屏请求。
+
+**合并到 `AdFilter.plugin` 的处理：**
+1. **阻断闲鱼 AMDC 与 QUIC 绕过**（HAR 322 直接实证）：
+   - `[Rule]`：`AND,((URL-REGEX,^http://.+/amdc/mobileDispatch),(USER-AGENT,%E9%97%B2%E9%B1%BC*)),REJECT` 与 `AND,((DOMAIN-SUFFIX,goofish.com),(PROTOCOL,QUIC)),REJECT`。
+   - `[Rewrite]`：明文 HTTP 精确拦截 `appkey=12431167` 的 `/amdc/mobileDispatch`（不影响淘宝 `appkey=21380790` 或其他阿里 App，无需 MitM）。
+2. **拦截闲鱼 AMDC 列表中的阿里妈妈纯视频广告 CDN 与开屏投放/曝光路径**：
+   - `[Rule]`：`DOMAIN,alimama.cloudvideocdn.taobao.com,REJECT`、`DOMAIN,mamasearchad.cloudvideocdn.taobao.com,REJECT`（保留 `img.alicdn.com`、`gw.alicdn.com` 等商品图 CDN）。
+   - `[Rewrite]`：精确拦截 `(g-)?acs.m.goofish.com/gw/mtop.idle.ad.expose` 与 `df.tanx.com/spf3`，不整域封锁 `tanx.com` 或 `goofish.com`。
+3. **新增响应层脚本 `Tool/Loon/JS/xianyu_ad_filter.js`（v1.0.0）**（参考公开社区分析与 `fmz200/wool_scripts`、`ccyykk666/Loon-Plugin`、`RedContritio/RedCognitio-Ads-Rule`）：
+   - 对 `mtop.taobao.idlecommerce.splash.ads` 与 `splash.async.ads`：保留 MTOP 响应壳与 `data.requestId`，清空 `adMap`、`cacheAdInfo`、`realTimeAd` 等广告字段，既阻止本次展示又将空广告池写回缓存，避免直接拒绝触发客户端回退本地缓存或拉长启动等待。
+   - 对 `mtop.idle.idleadv.scene.restore`：仅将 `stageMatch` 置为 `false` / `"false"`；对 `mtop.taobao.idle.home.welcome`：清空 `data` 对象并保留顶层包壳。
+   - `[Mitm]` 追加 `acs.m.goofish.com,g-acs.m.goofish.com,df.tanx.com`。
+
+**边界说明与限制：**
+- 本次 HAR 未捕获闲鱼首页信息流（`nextfresh`）与搜索结果正文，按既有原则**不盲目套用社区的首页卡片白名单过滤**，以免导致首页空白；待阻断 AMDC 生效后若首页仍有信息流广告，再基于新 HAR 实证补充。
+- 同期抓包中混入的京东、贴吧、淘宝请求未纳入本规则，避免跨 App 误伤。
+- 闲鱼本地可能存在此前已落盘的开屏缓存素材（`SplashAdCacheManager` / `MtopCachePrefetch`）。更新插件后建议先清理闲鱼缓存（或多次冷启动等待空池覆写缓存）再验证；若仍有开屏或信息流广告，请开启 Loon 抓包导出新的 HAR（此时应可见 `g-acs.m.goofish.com` 请求与 `[广告过滤器-闲鱼 1.0.0]` 日志）。
+
+**离线验证：**
+- 全量 660 条 HAR 322 回放：AMDC Rewrite（`appkey=12431167`）与 AMDC 逻辑规则均精确命中全部 5 条闲鱼 AMDC 请求（`[604]`、`[606]`、`[607]`、`[631]`、`[651]`），对淘宝 8 条 AMDC（`appkey=21380790`）、京东、贴吧及闲鱼其余 23 条请求零误命中。
+- 单元测试见 [xianyu_ad_filter.test.cjs](Tests/xianyu_ad_filter.test.cjs)（5 组用例全通过），验证记录见 [AdFilter_verification_322.json](AdFilter_verification_322.json)。尚未在真实 iPhone 验证闲鱼开屏消失效果；原始 HAR、请求令牌、签名 URL 和完整响应不上传仓库。

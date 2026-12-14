@@ -1,0 +1,56 @@
+{
+  "capture_entries": 660,
+  "capture_client": "Loon / iOS Xianyu 7.29.50 (2026-12-14 15:55:34-15:56:02, mixed background apps)",
+  "target_app": "com.taobao.fleamarket (appkey=12431167, version=7.29.50)",
+  "root_cause": {
+    "domain_amdc_already_blocked": [
+      "amdc.m.taobao.com/amdc/mobileDispatch (404)",
+      "amdc.alipay.com/query (404)"
+    ],
+    "bypassed_ip_amdc_requests": 5,
+    "bypassed_entries": [604, 606, 607, 631, 651],
+    "amdc_ips_observed": ["59.82.113.219", "59.82.34.148:80", "59.82.34.255:80"],
+    "goofish_https_captured": 0,
+    "ad_hosts_in_xianyu_amdc_domain_list": [
+      "df.tanx.com",
+      "alimama.cloudvideocdn.taobao.com",
+      "mamasearchad.cloudvideocdn.taobao.com"
+    ]
+  },
+  "added_rules_and_scripts": {
+    "rules": [
+      "AND,((URL-REGEX,^http://.+/amdc/mobileDispatch),(USER-AGENT,%E9%97%B2%E9%B1%BC*)),REJECT",
+      "AND,((DOMAIN-SUFFIX,goofish.com),(PROTOCOL,QUIC)),REJECT",
+      "DOMAIN,alimama.cloudvideocdn.taobao.com,REJECT",
+      "DOMAIN,mamasearchad.cloudvideocdn.taobao.com,REJECT"
+    ],
+    "rewrites": [
+      "^http:\\/\\/[^/?#]+\\/amdc\\/mobileDispatch\\?(?:[^#]*&)?appkey=12431167(?:&|$) reject",
+      "^https?:\\/\\/(?:g-)?acs\\.m\\.goofish\\.com\\/gw\\/mtop\\.idle\\.ad\\.expose(?:\\/|\\?|$) reject-200",
+      "^https?:\\/\\/df\\.tanx\\.com\\/spf3(?:\\?|$) reject-200"
+    ],
+    "script": "Tool/Loon/JS/xianyu_ad_filter.js?v=1.0.0",
+    "script_endpoints": [
+      "mtop.taobao.idlecommerce.splash(.async).ads",
+      "mtop.idle.idleadv.scene.restore",
+      "mtop.taobao.idle.home.welcome"
+    ],
+    "mitm_added": ["acs.m.goofish.com", "g-acs.m.goofish.com", "df.tanx.com"]
+  },
+  "har_322_offline_replay": {
+    "total_entries": 660,
+    "xianyu_amdc_rewrite_hits": 5,
+    "xianyu_amdc_rule_hits": 5,
+    "taobao_amdc_false_positives": 0,
+    "other_apps_and_xianyu_normal_false_positives": 0
+  },
+  "unit_tests": {
+    "file": "Tool/Loon/Tests/xianyu_ad_filter.test.cjs",
+    "total": 5,
+    "passed": 5,
+    "failed": 0
+  },
+  "limitation": "goofish.com HTTPS responses were bypassed by IP AMDC in HAR 322 and cached splash assets may persist locally; verify on device after clearing Xianyu cache or cold-starting multiple times",
+  "device_test": "pending",
+  "checks": "passed"
+}
