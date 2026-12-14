@@ -158,3 +158,17 @@ Loon 官方文档：[二进制脚本 API](https://nsloon.app/docs/Script/script_
 脚本更新至 1.0.4，仅增加上述已由 HAR 320 确认的精确徽标路径；原有路径全部保留。命中时仍要求该字段内容与完整“赞助商广告”标识一致，再移除所在卡片，不按普通正文中的“广告”字样删除内容。其他未知字段和正常卡片继续按原字节保留。
 
 本次只确认并补充了 browse 响应中的赞助商卡片路径；尚未在真实 iPhone 上验证更新后的显示效果。请更新插件、彻底退出并重新打开 YouTube，再检查首页及推荐流。若仍有广告，请保留新的 HAR 和脚本日志。原始 HAR、令牌及完整响应不上传仓库。
+
+
+## Kelee YouTube_remove_ads 补充规则（2026-12-14）
+
+参考 [Kelee YouTube_remove_ads.lpx](https://kelee.one/Tool/Loon/Lpx/YouTube_remove_ads.lpx) 的公开配置，将两项不依赖其远程响应脚本的规则补充到本仓库插件：
+
+- 对 `youtubei.googleapis.com` 和 `*.googlevideo.com` 的 QUIC 连接执行回退保护，便于 Loon 对相关 HTTPS 请求应用 MitM/Rewrite。
+- 精确匹配 `*.googlevideo.com/initplayback...&oad`，拒绝带有 `oad` 参数的广告初始化请求；不按主机名拦截普通 `videoplayback` 媒体请求。
+
+为使上述初始化请求规则可工作，MitM 主机列表增加 `*.googlevideo.com`。这会扩大 TLS 解密范围，需在 Loon 中安装并信任 MitM 证书；若出现视频初始化或播放异常，可先临时停用该 initplayback 规则进行对照测试。
+
+没有直接叠加 Kelee 的远程 `YouTube_remove_ads_response.js`：它与本仓库的 browse/next/player 二进制响应脚本处理范围重叠，而且上游实现包含额外的请求/响应处理、持久化配置和 Worker 分支。双重改写同一 Protobuf 响应可能造成冲突。字幕翻译、Shorts/界面调整等功能也未移植，本次只合并可独立识别的广告初始化与 QUIC 回退规则。
+
+以上是规则层面的补充，尚未用新的 iPhone HAR 验证 `&oad` 规则在当前 YouTube 版本中的实际命中情况；不保证它能拦截所有贴片或服务器端广告。
