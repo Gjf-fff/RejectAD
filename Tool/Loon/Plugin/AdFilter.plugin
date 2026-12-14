@@ -13,7 +13,7 @@ AND,((DOMAIN-SUFFIX,googlevideo.com),(PROTOCOL,QUIC)),REJECT
 [Rewrite]
 # Kelee YouTube_remove_ads 补充：仅拦截 Googlevideo initplayback 请求中的 oad 广告初始化参数。
 # 不按主机名拦截普通 videoplayback 媒体请求。
-^https?:\\/\\/[\\w-]+\\.googlevideo\\.com\\/initplayback.+&oad reject-200
+^https?:\/\/[\w-]+\.googlevideo\.com\/initplayback.+&oad reject-200
 # 抓包确认的广告图片路径和广告展示通知，不封锁整个 Google 图片或视频 CDN。
 ^https?:\/\/tpc\.googlesyndication\.com\/simgad\/ reject-img
 ^https?:\/\/www\.youtube\.com\/pagead\/adview(?:\?|$) reject-200
