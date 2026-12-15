@@ -2,7 +2,18 @@
 
 订阅：[AdFilter.plugin](https://raw.githubusercontent.com/Gjf-fff/RejectAD/main/Tool/Loon/Plugin/AdFilter.plugin)
 
-在 Loon 添加并启用插件，开启脚本、复写和 MitM，安装并信任 MitM 证书。协议/逻辑规则需要 Loon 3.1.7+。更新或安装后彻底退出目标 App（YouTube / 闲鱼）再重新打开。名称为“广告过滤器”，独立于现有 JM 与知乎插件。
+## 当前版本
+
+| 组件 | 版本 | 更新日期 | 说明 |
+| --- | --- | --- | --- |
+| 插件 `AdFilter.plugin` | **v2026.12.15** | 2026-12-15 | 订阅入口；插件描述行同步标注当前版本 |
+| YouTube 脚本 `youtube_ad_filter.js` | **1.0.6** | 2026-12-15 | HAR 328：补充 `456430508 → 45 → 7 → 8 → 1` 应用安装广告徽标路径 |
+| YouTube 请求脚本 `youtube_ad_request_block.js` | 1.0.2 | 2026-12-04 | HAR 299 promotedVideo/xml_vast2 窄签名，未变更 |
+| 闲鱼脚本 `xianyu_ad_filter.js` | 1.0.0 | 2026-12-14 | HAR 322 开屏/启动弹层响应净化，未变更 |
+
+> 在 Loon 插件页更新订阅后，`#!desc` 行会显示“当前版本 v2026.12.15”，脚本 URL 带 `?v=1.0.6`/`?v=1.0.0` 即为最新。更新后彻底退出目标 App（YouTube / 闲鱼）再打开。
+
+在 Loon 添加并启用插件，开启脚本、复写和 MitM，安装并信任 MitM 证书。协议/逻辑规则需要 Loon 3.1.7+。名称为“广告过滤器”，独立于现有 JM 与知乎插件。
 
 ## 处理范围
 
@@ -232,3 +243,26 @@ Loon 官方文档：[二进制脚本 API](https://nsloon.app/docs/Script/script_
 **离线验证：**
 - 全量 660 条 HAR 322 回放：AMDC Rewrite（`appkey=12431167`）与 AMDC 逻辑规则均精确命中全部 5 条闲鱼 AMDC 请求（`[604]`、`[606]`、`[607]`、`[631]`、`[651]`），对淘宝 8 条 AMDC（`appkey=21380790`）、京东、贴吧及闲鱼其余 23 条请求零误命中。
 - 单元测试见 [xianyu_ad_filter.test.cjs](Tests/xianyu_ad_filter.test.cjs)（5 组用例全通过），验证记录见 [AdFilter_verification_322.json](AdFilter_verification_322.json)。尚未在真实 iPhone 验证闲鱼开屏消失效果；原始 HAR、请求令牌、签名 URL 和完整响应不上传仓库。
+
+
+## HAR 328：补充 456430508 应用安装广告徽标路径（2026-12-15 / 1.0.6）
+
+本次 HAR 共 29 条请求（Loon 导出，iOS YouTube 21.50.4，13:44:43–13:44:49），包含 2 份 `youtubei/v1/browse` 与 1 份 `youtubei/v1/get_watch` Protobuf 响应，抓包时插件为 v1.0.5。
+
+**既有规则真实流量验证：**
+- `initplayback.+&oad` 命中 1 条（`[18]`）、`pagead/adview` 命中 1 条（`[23]`）、`ads/on-device/conversions` 命中 1 条（`[11]`），均返回 200 空体，持续生效。
+- 第 `[20]` 条 `videoplayback` 媒体流与第 `[09]` 份 `get_watch`（42,963 B）均未受影响，视频正常播放且本次无贴片广告。
+
+**定位到 1 张漏网的应用安装广告卡片：**
+- 第 `[06]` 份 `youtubei/v1/browse` 响应（首页推荐流，`10 → 49399797 → 1 → 50195462`）的首张卡片为 `landscape_image_wide_button_layout.eml-fe`，扩展字段 `456430508`，内容是一条 App Store 应用安装广告（“Dungeon Slasher：像素動作RPG”，带“免费 - 下载”按钮与“4.5 星”评分）。
+- **为什么 v1.0.5 漏过**：新版 `456430508` 的直接子字段为 `[1, 45, 999]`，原本直接挂在 `456430508` 下的 `7 → 4 → 2` 广告标签已迁入子字段 `45`，旧 `adLabels` 路径 `[456430508,7,4,2]` 不再命中。
+- **新版赞助商徽标精确路径**（在既有 `contentPrefix` 之后）：`456430508 → 45 → 7 → 8 → 1`，值为完整 UTF-8 字符串“赞助商广告”；同节点下伴随“我的广告中心”与 `skip_ad_on_block`，与 HAR 244/320/321 的 `sponsoredPaths` 结构同源。
+
+**脚本更新至 1.0.6：** 仅在 `sponsoredPaths` 中追加 `[456430508,45,7,8,1]`，原有 4 条路径与 `adLabels` 全部保留；命中时仍要求该字段内容与完整广告徽标一致才移除所在卡片，不按正文中出现“赞助商广告”“下载”等字样删除普通内容。不新增 URL 复写规则。
+
+**离线验证（v1.0.6）：**
+- HAR 328 全量 29 条回放：脚本命中 3 条（2 份 `browse` + 1 份 `get_watch`），v1.0.5 在 `[06]` 移除 0 个（复现漏网），v1.0.6 精确移除 1 张卡片（254,424 B → 200,559 B，移除 53,865 B），过滤结果与独立 Python Protobuf 重建器输出**逐字节完全一致**，二次执行幂等，过滤后零广告标识残留；第 `[20]` 份 `browse`、第 `[09]` 份 `get_watch` 与 26 条范围外请求零误改。
+- HAR 321 回归：14 条命中中仍仅在 `[47]`、`[109]` 各移除 1 张，与 v1.0.5 完全一致，无新增误改。
+- 合成用例：5 条 `sponsoredPaths` + 旧版 `456430508` 路径共移除 7 张广告卡，普通正文含“赞助商广告”、同路径但值为“会员专享”的假徽标、非规范 Varint 均逐字节保留；截断消息回退通过。结果见 [AdFilter_verification_328.json](AdFilter_verification_328.json)。
+
+插件脚本参数更新至 `?v=1.0.6`，日志前缀为 `[广告过滤器 1.0.6]`。尚未在真实 iPhone 上验证首页应用安装广告消失效果，请在 Loon 更新插件后彻底退出并重新打开 YouTube 验证。原始 HAR、请求令牌、签名 URL、观看记录和完整响应不上传仓库。

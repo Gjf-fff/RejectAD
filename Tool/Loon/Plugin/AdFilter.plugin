@@ -1,5 +1,5 @@
 #!name = 广告过滤器
-#!desc = YouTube App 广告槽/推荐广告卡片/广告初始化过滤，以及闲鱼 AMDC 调度回退与开屏广告净化。需脚本、复写、MitM 和证书信任；与同类响应脚本择一启用。
+#!desc = 当前版本 v2026.12.15（YouTube 脚本 1.0.6 / 闲鱼脚本 1.0.0）。YouTube App 广告槽/推荐广告卡片/广告初始化过滤，以及闲鱼 AMDC 调度回退与开屏广告净化。需脚本、复写、MitM 和证书信任；与同类响应脚本择一启用。
 #!author = Gjf-fff
 #!icon = https://raw.githubusercontent.com/Gjf-fff/RejectAD/main/Tool/Loon/Icon/AdFilter.png
 #!homepage = https://github.com/Gjf-fff/RejectAD/blob/main/Tool/Loon/README_AdFilter.md
@@ -44,7 +44,7 @@ DOMAIN,mamasearchad.cloudvideocdn.taobao.com,REJECT
 [Script]
 # HAR 299：仅中止 Protobuf 请求体同时包含 promotedVideo 与 output=xml_vast2 的广告播放器请求。
 http-request ^https:\/\/youtubei\.googleapis\.com\/youtubei\/v1\/player(?:\?|$) script-path=https://raw.githubusercontent.com/Gjf-fff/RejectAD/main/Tool/Loon/JS/youtube_ad_request_block.js?v=1.0.2,requires-body=true,binary-body-mode=true,timeout=5,tag=YouTube广告播放器请求过滤器,enable=true
-http-response ^https:\/\/youtubei\.googleapis\.com\/youtubei\/v1\/(browse|next|player|get_watch)(?:\?|$) script-path=https://raw.githubusercontent.com/Gjf-fff/RejectAD/main/Tool/Loon/JS/youtube_ad_filter.js?v=1.0.5,requires-body=true,binary-body-mode=true,timeout=15,tag=YouTube广告过滤器,enable=true
+http-response ^https:\/\/youtubei\.googleapis\.com\/youtubei\/v1\/(browse|next|player|get_watch)(?:\?|$) script-path=https://raw.githubusercontent.com/Gjf-fff/RejectAD/main/Tool/Loon/JS/youtube_ad_filter.js?v=1.0.6,requires-body=true,binary-body-mode=true,timeout=15,tag=YouTube广告过滤器,enable=true
 # HAR 322（闲鱼）：响应层清空开屏广告池与启动恢复/欢迎广告弹层，保留 MTOP 包壳与 requestId。
 http-response ^https?:\/\/(?:g-)?acs\.m\.goofish\.com\/gw\/mtop\.taobao\.idlecommerce\.splash(?:\.async)?\.ads(?:\/|\?|$) script-path=https://raw.githubusercontent.com/Gjf-fff/RejectAD/main/Tool/Loon/JS/xianyu_ad_filter.js?v=1.0.0,requires-body=true,timeout=10,tag=闲鱼开屏广告过滤器,enable=true
 http-response ^https?:\/\/(?:g-)?acs\.m\.goofish\.com\/gw\/mtop\.idle\.idleadv\.scene\.restore(?:\/|\?|$) script-path=https://raw.githubusercontent.com/Gjf-fff/RejectAD/main/Tool/Loon/JS/xianyu_ad_filter.js?v=1.0.0,requires-body=true,timeout=10,tag=闲鱼启动场景恢复弹层过滤器,enable=true

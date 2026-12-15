@@ -1,5 +1,5 @@
 /* 广告过滤器 / Loon YouTube Protobuf response filter
- * Version 1.0.5 (2026-12-14). No network, credentials or persistent storage.
+ * Version 1.0.6 (2026-12-15). No network, credentials or persistent storage.
  * Wire schemas cross-checked against app2smile/rules (MIT) and
  * Maasea/sgmodule (Apache-2.0); independently implemented wire preservation.
  * Only known ad fields/cards are removed. Unknown fields stay byte-identical.
@@ -84,10 +84,10 @@
       [224590612,2,9], [394770629,8,4,2], [491441836,8,4,2],
       [232954548,19,3], [456430508,7,4,2]
     ];
-    // HAR 244/320/321: new sponsored badge locations, checked as exact UTF-8 labels.
+    // HAR 244/320/321/328: sponsored badge locations, checked as exact UTF-8 labels.
     var sponsoredPaths = [
       [461080918,55,7,8,1], [491441836,19,8,8,1], [478840678,27,7,8,1],
-      [454362329,32,8,8,1]
+      [454362329,32,8,8,1], [456430508,45,7,8,1]
     ];
     var sponsoredLabels = [[232,181,158,229,138,169,229,149,134,229,185,191,229,145,138],[232,180,138,229,138,169,229,149,134,229,187,163,229,145,138],[229,185,191,229,145,138],[229,187,163,229,145,138],[83,112,111,110,115,111,114,101,100],[65,100],[65,100,115]];
     function isSponsoredLabel(value) {
@@ -163,9 +163,9 @@
     }
     var filtered = transform(bytes, match[1].toLowerCase(), 0);
     if (filtered !== bytes) result = { body: filtered };
-    console.log("[广告过滤器 1.0.5] " + match[1] + " 移除 " + removed + " 个已知广告槽/卡片");
+    console.log("[广告过滤器 1.0.6] " + match[1] + " 移除 " + removed + " 个已知广告槽/卡片");
   } catch (error) {
-    console.log("[广告过滤器 1.0.5] 无法安全解析，保留原响应");
+    console.log("[广告过滤器 1.0.6] 无法安全解析，保留原响应");
   }
   $done(result);
 })();

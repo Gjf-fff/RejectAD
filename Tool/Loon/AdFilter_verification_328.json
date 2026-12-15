@@ -1,0 +1,59 @@
+{
+  "capture_entries": 29,
+  "capture_client": "Loon / iOS YouTube 21.50.4 (2026-12-15 13:44:43-13:44:49)",
+  "plugin_version_during_capture": "1.0.5",
+  "target_version": "1.0.6",
+  "existing_rules_verified_in_wild": {
+    "initplayback_oad_reject_200": 1,
+    "pagead_adview_reject_200": 1,
+    "ads_on_device_conversions_reject_200": 1,
+    "videoplayback_untouched": true
+  },
+  "missed_ads_in_v1_0_5": {
+    "count": 1,
+    "entry": 6,
+    "endpoint": "youtubei/v1/browse",
+    "template": "landscape_image_wide_button_layout.eml-fe",
+    "extension": 456430508,
+    "ad_kind": "app_install (Dungeon Slasher)",
+    "reason": "456430508 moved content under sub-field 45; legacy adLabels path [456430508,7,4,2] no longer matches",
+    "new_sponsored_badge_path": [456430508, 45, 7, 8, 1],
+    "exact_utf8_label": "赞助商广告"
+  },
+  "v1_0_6_offline_replay": {
+    "entries_in_scope": 3,
+    "browse_entries": 2,
+    "get_watch_entries": 1,
+    "removed_cards_total": 1,
+    "removed_by_entry": {
+      "6": {
+        "orig_bytes": 254424,
+        "filtered_bytes": 200559,
+        "removed_bytes": 53865,
+        "independent_parser_byte_identical": true,
+        "idempotent": true
+      }
+    },
+    "other_browse_unchanged": 1,
+    "get_watch_unchanged": 1,
+    "out_of_scope_untouched": 26
+  },
+  "har_321_regression": {
+    "in_scope": 14,
+    "changed": 2,
+    "changed_entries": [47, 109],
+    "result": "unchanged vs v1.0.5"
+  },
+  "synthetic_checks": {
+    "all_5_sponsored_paths_plus_legacy_456430508": "passed (7 removed)",
+    "false_badge_and_normal_text_preserved": "passed",
+    "non_canonical_varint_preserved": "passed",
+    "truncated_fallback": "passed"
+  },
+  "new_rewrite_rules": 0,
+  "script_changes": [
+    "Add [456430508,45,7,8,1] to sponsoredPaths"
+  ],
+  "device_test": "pending",
+  "checks": "passed"
+}
