@@ -1,5 +1,5 @@
 #!name = 广告过滤器
-#!desc = 当前版本 v2026.12.15（YouTube 脚本 1.0.6 / 闲鱼脚本 1.0.0）。YouTube App 广告槽/推荐广告卡片/广告初始化过滤，以及闲鱼 AMDC 调度回退与开屏广告净化。需脚本、复写、MitM 和证书信任；与同类响应脚本择一启用。
+#!desc = YouTube App 广告槽/推荐广告卡片/广告初始化过滤，以及闲鱼 AMDC 调度回退与开屏广告净化。需脚本、复写、MitM 和证书信任；与同类响应脚本择一启用。\nV1.0.6
 #!author = Gjf-fff
 #!icon = https://raw.githubusercontent.com/Gjf-fff/RejectAD/main/Tool/Loon/Icon/AdFilter.png
 #!homepage = https://github.com/Gjf-fff/RejectAD/blob/main/Tool/Loon/README_AdFilter.md
